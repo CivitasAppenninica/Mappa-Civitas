@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mappa Comuni & Attrazioni – versione estesa</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  html,body {height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  #app {display:grid;grid-template-columns:360px 1fr;grid-template-rows:100vh}
+  #sidebar {border-right:1px solid #ddd;padding:14px;overflow:auto}
+  #map {height:100vh}
+  .search {width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:10px;margin:8px 0 12px}
+  .item {padding:8px 0;border-bottom:1px dashed #eee;cursor:pointer}
+  .badge {display:inline-block;padding:2px 8px;border-radius:8px;border:1px solid #0002;margin-right:6px}
+  .legend {position:absolute;right:12px;bottom:12px;background:#fff;border:1px solid #ddd;border-radius:12px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+  .popup h3 {margin:0 0 6px 0}
+  .popup ul {margin:6px 0 0 18px;padding:0}
+  .popup li {margin:4px 0}
+  .note {font-size:12px;color:#555}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h2 style="margin:0">Comuni e attrazioni</h2>
+    <p class="note">I marker vengono geocodificati automaticamente (con cache locale). Clicca un comune o un puntatore per vedere <strong>musei, monumenti, eventi</strong> e link utili.</p>
+    <input id="search" class="search" placeholder="Cerca comune o categoria…"/>
+    <div id="list"></div>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const DATA = [
+  {
+    "name": "Urbino",
+    "category": "CIVITAS  App. extracratere",
+    "color": "#BDD7EE",
+    "items": [
+      {
+        "t": "Palazzo Ducale – Galleria Nazionale delle Marche",
+        "u": "https://www.gallerianazionalemarche.it/"
+      },
+      {
+        "t": "Casa Natale di Raffaello",
+        "u": "https://www.casanatale.raffaello.sm/"
+      },
+      {
+        "t": "Duomo / Museo Diocesano Albani",
+        "u": "https://www.diocesiurbino.it/museo/"
+      }
+    ]
+  },
+  {
+    "name": "L'Aquila",
+    "category": "CIVITAS  App. extracratere",
+    "color": "#BDD7EE",
+    "items": [
+      {
+        "t": "Basilica di Santa Maria di Collemaggio",
+        "u": "https://www.beniculturali.it/luogo/basilica-di-santa-maria-di-collemaggio"
+      },
+      {
+        "t": "Fontana delle 99 Cannelle",
+        "u": "https://www.turismo.abruzzo.it/it/destinazioni/fontana-delle-99-cannelle"
+      },
+      {
+        "t": "Forte Spagnolo – MUNDA Museo Nazionale d'Abruzzo",
+        "u": "https://musei.abruzzo.beniculturali.it/musei/munda/"
+      }
+    ]
+  },
+  {
+    "name": "Norcia",
+    "category": "CAPOFILA",
+    "color": "#92D050",
+    "items": [
+      {
+        "t": "Basilica di San Benedetto (riaperture/visite)",
+        "u": "https://www.comune.norcia.pg.it"
+      },
+      {
+        "t": "Nero Norcia – mostra mercato del tartufo",
+        "u": "https://www.neronorcia.it/"
+      }
+    ]
+  },
+  {
+    "name": "Assisi",
+    "category": "CIVITAS  App. extracratere",
+    "color": "#BDD7EE",
+    "items": [
+      {
+        "t": "Basilica di San Francesco – Sacro Convento",
+        "u": "https://www.sanfrancescoassisi.org/"
+      },
+      {
+        "t": "Basilica di Santa Chiara",
+        "u": "https://www.umbriatourism.it/it/-/basilica-di-santa-chiara"
+      },
+      {
+        "t": "Calendimaggio di Assisi (maggio)",
+        "u": "https://www.calendimaggiodiassisi.com/"
+      }
+    ]
+  },
+  {
+    "name": "Ascoli Piceno",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Piazza del Popolo – Palazzo dei Capitani",
+        "u": "https://www.comune.ap.it/"
+      },
+      {
+        "t": "Museo dell’Arte Ceramica / Pinacoteca",
+        "u": "https://www.comune.ap.it/"
+      },
+      {
+        "t": "Giostra della Quintana (luglio/agosto)",
+        "u": "https://www.quintanadiascoli.it/"
+      }
+    ]
+  },
+  {
+    "name": "Montereale",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Ecomuseo della Laga",
+        "u": "https://www.comune.montereale.aq.it/"
+      }
+    ]
+  },
+  {
+    "name": "Campli",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Santuario della Scala Santa",
+        "u": "https://www.scalasantacampli.it/"
+      }
+    ]
+  },
+  {
+    "name": "Montefortino",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Santuario Madonna dell’Ambro",
+        "u": "https://www.madonnadellambro.it/"
+      }
+    ]
+  },
+  {
+    "name": "Camerino",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Corsa alla Spada e Palio (maggio)",
+        "u": "https://www.corsaallaspada.it/"
+      },
+      {
+        "t": "Museo Archeologico e Orto Botanico",
+        "u": "https://www.unicam.it/"
+      }
+    ]
+  },
+  {
+    "name": "Macerata",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Sferisterio – Macerata Opera Festival",
+        "u": "https://www.sferisterio.it/"
+      },
+      {
+        "t": "Musei Civici di Palazzo Buonaccorsi",
+        "u": "https://musei.macerata.it/"
+      }
+    ]
+  },
+  {
+    "name": "Tolentino",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "MIUMOR – Museo Internazionale dell’Umorismo",
+        "u": "https://biumor.com/miumor/"
+      }
+    ]
+  },
+  {
+    "name": "Visso",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Santuario di Macereto",
+        "u": "https://www.santuariomacereto.it/"
+      },
+      {
+        "t": "Museo dei Manoscritti Leopardiani (temporaneamente trasferito)",
+        "u": "https://www.comune.visso.mc.it/"
+      }
+    ]
+  },
+  {
+    "name": "Spoleto",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Festival dei Due Mondi",
+        "u": "https://www.festivaldispoleto.com/"
+      },
+      {
+        "t": "Rocca Albornoz – Museo Nazionale",
+        "u": "https://www.musei.umbria.beniculturali.it/musei/rocca-albornoz-museo-nazionale-del-ducato-di-spoleto/"
+      }
+    ]
+  },
+  {
+    "name": "Amatrice",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Sagra degli Spaghetti all’Amatriciana (fine agosto)",
+        "u": "https://www.visitlazio.com/eventi-lazio/sagra-degli-spaghetti-allamatriciana-ad-amatrice/"
+      }
+    ]
+  },
+  {
+    "name": "Leonessa",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Sagra della Patata (ottobre)",
+        "u": "https://www.comune.leonessa.ri.it/it/events/sagra-della-patata-di-leonessa"
+      },
+      {
+        "t": "Santuario di San Giuseppe da Leonessa",
+        "u": "https://www.comune.leonessa.ri.it/"
+      }
+    ]
+  },
+  {
+    "name": "Arquata del Tronto",
+    "category": "Città confinante",
+    "color": "#FFC000",
+    "items": [
+      {
+        "t": "Rocca di Arquata",
+        "u": "https://it.wikipedia.org/wiki/Rocca_di_Arquata_del_Tronto"
+      }
+    ]
+  },
+  {
+    "name": "Fabriano",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Museo della Carta e della Filigrana",
+        "u": "https://www.museodellacarta.com/"
+      },
+      {
+        "t": "Museo Diocesano",
+        "u": "https://www.diocesifabriano.it/"
+      }
+    ]
+  },
+  {
+    "name": "Rieti",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Santuario Francescano – Valle Santa",
+        "u": "https://www.camminodifrancesco.it/"
+      }
+    ]
+  },
+  {
+    "name": "San Severino Marche",
+    "category": "CIVITAS  Appenninica",
+    "color": "#FFFF00",
+    "items": [
+      {
+        "t": "Piazza del Popolo e Duomo",
+        "u": "https://turismo.comune.sanseverinomarche.mc.it/"
+      }
+    ]
+  }
+];
+const COLORS = {"CIVITAS  Appenninica": "#FFFF00", "CIVITAS  App. extracratere": "#BDD7EE", "Città confinante": "#FFC000", "CAPOFILA": "#92D050"};
+
+const map = L.map('map', {center:[42.9,13.2], zoom:8});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+const markers = L.layerGroup().addTo(map);
+const markerIndex = new Map();
+
+function badge(cat) {
+  const c = COLORS[cat] || '#ccc';
+  return `<span class="badge" style="background:${c}">${cat}</span>`;
+}
+
+function renderList(filter='') {
+  const list = document.getElementById('list');
+  list.innerHTML='';
+  const f = filter.toLowerCase();
+  DATA
+    .filter(d => d.name.toLowerCase().includes(f) || d.category.toLowerCase().includes(f))
+    .sort((a,b)=>a.name.localeCompare(b.name,'it'))
+    .forEach(d => {
+      const div=document.createElement('div');
+      div.className='item';
+      div.innerHTML = `${badge(d.category)}<strong>${d.name}</strong>`;
+      div.onclick=()=>focusComune(d.name);
+      list.appendChild(div);
+    });
+}
+
+document.getElementById('search').addEventListener('input', e=>renderList(e.target.value));
+renderList();
+
+// Geocoding (Nominatim) with cache and polite delay
+const cache = JSON.parse(localStorage.getItem('geo-cache')||'{}');
+async function geocode(name) {
+  if (cache[name]) return cache[name];
+  const q = encodeURIComponent(name + ', Italia');
+  await new Promise(r => setTimeout(r, 1100)); // be gentle to the service
+  const url = `https://nominatim.openstreetmap.org/search?format=json&q=${q}`;
+  const res = await fetch(url, {headers:{'Accept-Language':'it'}});
+  const js = await res.json();
+  if (!js[0]) return null;
+  const obj = {lat: parseFloat(js[0].lat), lon: parseFloat(js[0].lon)};
+  cache[name] = obj;
+  localStorage.setItem('geo-cache', JSON.stringify(cache));
+  return obj;
+}
+
+function quickLinks(name) {
+  const g=encodeURIComponent(name+' eventi');
+  const pro=encodeURIComponent('pro loco '+name);
+  const sito=encodeURIComponent('Comune di '+name);
+  const wiki=encodeURIComponent(name+' wikipedia');
+  return [
+    ['Cerca eventi', 'https://www.google.com/search?q='+g],
+    ['Pro Loco', 'https://www.google.com/search?q='+pro],
+    ['Sito comunale', 'https://www.google.com/search?q='+sito],
+    ['Wikipedia', 'https://www.google.com/search?q='+wiki],
+  ];
+}
+
+function popupHTML(d) {
+  const items = (d.items && d.items.length ? d.items : []).map(it => `<li><a target="_blank" rel="noopener" href="${it.u}">${it.t}</a></li>`).join('');
+  const ql = quickLinks(d.name).map(it => `<li><a target="_blank" rel="noopener" href="${it[1]}">${it[0]}</a></li>`).join('');
+  return `<div class='popup'>
+    <h3>${d.name}</h3>
+    <div style="margin:6px 0">${badge(d.category)}</div>
+    <ul>${items}</ul>
+    <p style="margin:8px 0 4px"><strong>Link rapidi</strong></p>
+    <ul>${ql}</ul>
+  </div>`;
+}
+
+async function addMarker(d) {
+  const geo = await geocode(d.name);
+  if (!geo) return;
+  const m = L.circleMarker([geo.lat, geo.lon], {
+    radius: 8, color:'#333', weight:1, fillOpacity:.95, fillColor: d.color
+  }).addTo(markers);
+  m.bindPopup(popupHTML(d),{maxWidth:340});
+  markerIndex.set(d.name, m);
+}
+
+function focusComune(name) {
+  const m = markerIndex.get(name);
+  if (m) { m.openPopup(); map.setView(m.getLatLng(), 12); }
+}
+
+(async () => {
+  // add markers sequentially to honor rate limit
+  for (const d of DATA) await addMarker(d);
+  const points = [];
+  markerIndex.forEach(m => points.push(m.getLatLng()));
+  if (points.length) map.fitBounds(L.latLngBounds(points).pad(0.2));
+})();
+
+// Legend
+const legend = L.control({position:'bottomright'});
+legend.onAdd = () => {
+  const div = L.DomUtil.create('div','legend');
+  div.innerHTML = Object.entries(COLORS).map(([k,v])=>`<div style="display:flex;align-items:center;margin-bottom:6px">
+    <span style="display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid #555;background:${v};margin-right:8px"></span>${k}</div>`).join('');
+  return div;
+};
+legend.addTo(map);
+</script>
+</body>
+</html>
